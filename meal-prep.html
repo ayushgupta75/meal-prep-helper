@@ -1,0 +1,1447 @@
+<title>Sunday Meal Prep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one 560px column; sticky top bar, fixed bottom tab bar. Clean minimal: cool neutrals + one bottle-green accent. */
+:root {
+  --bg: #f4f5f4;
+  --surface: #ffffff;
+  --sunken: #eaedeb;
+  --fg: #131915;
+  --muted: #5b6560;
+  --faint: #89928d;
+  --line: #dde2df;
+  --accent: #16684a;
+  --accent-fg: #ffffff;
+  --accent-soft: #e1efe8;
+  --warn: #9c5214;
+  --warn-soft: #f7ebdf;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 14px;
+  --tabh: 62px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d110f; --surface: #151a17; --sunken: #1c2320; --fg: #e6ebe8; --muted: #9ba49f; --faint: #6b7570;
+    --line: #27302b; --accent: #52c08d; --accent-fg: #05130c; --accent-soft: #16291f; --warn: #e5a066; --warn-soft: #2a1e13;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d110f; --surface: #151a17; --sunken: #1c2320; --fg: #e6ebe8; --muted: #9ba49f; --faint: #6b7570;
+  --line: #27302b; --accent: #52c08d; --accent-fg: #05130c; --accent-soft: #16291f; --warn: #e5a066; --warn-soft: #2a1e13;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45;
+  font-feature-settings: "cv11", "ss01";
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.num, .bar-num, .meal-macros, .price, .qty, .clock, .timer-left { font-variant-numeric: tabular-nums; }
+
+.wrap {
+  max-width: 560px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.brand { font-weight: 700; letter-spacing: -0.01em; font-size: 16px; }
+.brand span { color: var(--faint); font-weight: 500; }
+.sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 4px 10px; border-radius: 999px; background: var(--sunken); white-space: nowrap; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: block; }
+.sync.ok i { background: var(--accent); }
+.sync.warn { color: var(--warn); background: var(--warn-soft); }
+.sync.warn i { background: var(--warn); }
+.sync.busy i { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+main.wrap { padding-block: 18px calc(var(--tabh) + env(safe-area-inset-bottom, 0px) + 28px); display: flex; flex-direction: column; gap: 18px; }
+h1 { font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; margin: 0; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+h3 { font-size: 17px; margin: 0; letter-spacing: -0.01em; font-weight: 650; }
+p { margin: 0; }
+.sub { color: var(--muted); font-size: 14px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.spread { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.card.flush { padding: 0; overflow: hidden; }
+
+/* buttons */
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.btn:hover { background: var(--sunken); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+.btn.danger.armed { background: var(--warn); color: var(--surface); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.btn.big { padding: 15px 18px; font-size: 16px; border-radius: 12px; flex: 1; }
+.link { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+/* banner */
+.banner { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); font-size: 14px; }
+.banner.warn { background: var(--warn-soft); }
+.banner b { display: block; }
+
+/* day chips */
+.days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.day { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 0 7px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-weight: 600; font-size: 14px; }
+.day small { font-size: 11px; color: var(--faint); font-weight: 500; }
+.day[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.day[aria-pressed="true"] small { color: inherit; opacity: .7; }
+.dots { display: flex; gap: 2px; height: 4px; }
+.dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--accent); }
+.day[aria-pressed="true"] .dots i { background: color-mix(in srgb, var(--bg) 30%, transparent); }
+.day[aria-pressed="true"] .dots i.on { background: var(--bg); }
+
+/* progress bars */
+.bars { display: flex; flex-direction: column; gap: 14px; }
+.bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+.bar-label { font-weight: 600; }
+.bar-num { color: var(--muted); }
+.bar-num b { color: var(--fg); font-weight: 650; }
+.bar-track { height: 8px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: inherit; background: var(--fg); transition: width .35s ease; }
+.bar-fill.is-met { background: var(--accent); }
+
+/* meals */
+.meals { list-style: none; margin: 0; padding: 0; }
+.meal { border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; }
+.meal:first-child { border-top: 0; }
+.meal-main { display: flex; gap: 14px; align-items: flex-start; text-align: left; background: none; border: 0; padding: 14px 4px 14px 16px; min-width: 0; }
+.check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; margin-top: 2px; transition: background .15s, border-color .15s; }
+.is-done .check { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.meal-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.meal-time { font-size: 12px; color: var(--faint); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.meal-name { font-weight: 600; font-size: 15px; }
+.is-done .meal-name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+.meal-macros { font-size: 13px; color: var(--muted); }
+.meal-more { background: none; border: 0; padding: 0 16px; color: var(--faint); display: grid; place-items: center; }
+.meal-more svg { transition: transform .2s; }
+.meal-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.portions { grid-column: 1 / -1; list-style: none; margin: 0 16px 14px 54px; padding: 10px 12px; background: var(--sunken); border-radius: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.portions li { display: flex; justify-content: space-between; gap: 12px; }
+.portions li span:last-child { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* checklists */
+.list { list-style: none; margin: 0; padding: 0; }
+.item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+.list li:first-child .item { border-top: 0; }
+.item input { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; border: 2px solid var(--line); border-radius: 6px; margin: 1px 0 0; display: grid; place-items: center; background: var(--surface); cursor: pointer; }
+.item input:checked { background: var(--accent); border-color: var(--accent); }
+.item input:checked::after { content: ""; width: 6px; height: 11px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item-name { font-weight: 550; }
+.item:has(input:checked) .item-name { color: var(--faint); text-decoration: line-through; }
+.qty { font-size: 13px; color: var(--muted); }
+.price { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 8px; }
+.total { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+
+details.plain > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+details.plain > summary::-webkit-details-marker { display: none; }
+details.plain > summary::after { content: ""; width: 8px; height: 8px; border: solid var(--faint); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -4px; transition: transform .2s; flex: none; }
+details.plain[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.bullets { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+
+/* cook */
+.timers { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 53px); z-index: 4; display: flex; gap: 8px; flex-wrap: wrap; }
+.timer { display: inline-flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 999px; background: var(--fg); color: var(--bg); font-size: 14px; box-shadow: 0 4px 14px rgb(0 0 0 / .12); }
+.timer-left { font-weight: 700; }
+.timer.done { background: var(--accent); color: var(--accent-fg); animation: flash 1s steps(2, start) infinite; }
+@keyframes flash { 50% { filter: brightness(1.25); } }
+.timer button { background: color-mix(in srgb, currentColor 18%, transparent); border: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: inherit; }
+.step-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 14px; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sunken); font-size: 13px; font-weight: 600; color: var(--fg); }
+.chip.accent { background: var(--accent-soft); color: var(--accent); }
+.clock { font-weight: 700; color: var(--fg); font-size: 15px; }
+.step-title { font-size: 30px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; margin: 0; text-wrap: balance; }
+.step-text { font-size: 19px; line-height: 1.5; }
+.step-text li + li { margin-top: 8px; }
+.step-text ul { margin: 0; padding-left: 20px; }
+.need { display: flex; flex-direction: column; gap: 10px; }
+.need ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 16px; }
+.progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+.progress i { height: 4px; border-radius: 2px; background: var(--line); }
+.progress i.on { background: var(--accent); }
+.nav { display: flex; gap: 10px; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline button { width: 100%; display: grid; grid-template-columns: 82px 1fr; gap: 10px; text-align: left; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; }
+.timeline li:first-child button { border-top: 0; }
+.timeline button[aria-current="step"] { background: var(--accent-soft); }
+.timeline .clock { font-size: 13px; color: var(--muted); font-weight: 600; }
+.timeline .past { color: var(--faint); }
+
+/* recipes */
+.recipe > summary { padding: 16px; }
+.recipe .body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+.recipe ul, .recipe ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; }
+.recipe .note { font-size: 13px; color: var(--muted); }
+
+/* storage table */
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 0 10px 8px 0; }
+.tbl td { padding: 10px 10px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.tbl td:first-child { font-weight: 600; }
+.scroll-x { overflow-x: auto; }
+
+/* forms */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.field input { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 11px 12px; font-size: 18px; font-weight: 650; color: var(--fg); width: 100%; font-variant-numeric: tabular-nums; }
+.field input[aria-invalid="true"] { border-color: var(--warn); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; }
+.seg button[aria-checked="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.diff { list-style: none; margin: 0; padding: 0; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.diff li { display: flex; justify-content: space-between; gap: 10px; }
+.diff .to { font-weight: 650; }
+.diff .up { color: var(--accent); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; }
+.switch input { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 26px; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform .2s; box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { transform: translateX(18px); }
+
+/* tab bar */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabs nav { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabh); }
+.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--faint); text-decoration: none; font-size: 11px; font-weight: 600; position: relative; }
+.tabs a[aria-current="page"] { color: var(--fg); }
+.tabs a[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 28px; height: 2px; border-radius: 2px; background: var(--accent); }
+.tabs a .badge { position: absolute; top: 8px; left: calc(50% + 8px); width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+.loading { padding: 40px 0; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div id="root"><div class="wrap loading">Loading meal plan…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+
+<script id="engine">
+/* ===== Plan engine: pure functions, no DOM. Tested in node. ===== */
+(function (root) {
+  'use strict';
+
+  // per 100 g: kcal, protein, carbs, fat, fiber
+  const FOODS = {
+    egg:       { name: 'Egg', k: 143, p: 12.6, c: 0.7, f: 9.5, fb: 0 },
+    paneer:    { name: 'Paneer', k: 321, p: 21.4, c: 3.6, f: 25, fb: 0 },
+    tortilla:  { name: 'Whole-wheat tortilla', k: 289, p: 8.9, c: 48.9, f: 7.8, fb: 6.7 },
+    onion:     { name: 'Onion', k: 40, p: 1.1, c: 9.3, f: 0.1, fb: 1.7 },
+    tomato:    { name: 'Tomato', k: 18, p: 0.9, c: 3.9, f: 0.2, fb: 1.2 },
+    spinach:   { name: 'Spinach', k: 23, p: 2.9, c: 3.6, f: 0.4, fb: 2.2 },
+    oil:       { name: 'Oil', k: 884, p: 0, c: 0, f: 100, fb: 0 },
+    yogurt:    { name: 'Greek yogurt, nonfat', k: 59, p: 10.2, c: 3.6, f: 0.4, fb: 0 },
+    chia:      { name: 'Chia seeds', k: 486, p: 16.5, c: 42.1, f: 30.7, fb: 34.4 },
+    honey:     { name: 'Honey', k: 304, p: 0.3, c: 82.4, f: 0, fb: 0.2 },
+    banana:    { name: 'Banana', k: 89, p: 1.1, c: 22.8, f: 0.3, fb: 2.6 },
+    thigh:     { name: 'Chicken thigh', k: 121, p: 19.7, c: 0, f: 4.1, fb: 0 },
+    ground:    { name: 'Ground chicken', k: 143, p: 17.4, c: 0, f: 8.1, fb: 0 },
+    cauli:     { name: 'Cauliflower', k: 25, p: 1.9, c: 5, f: 0.3, fb: 2 },
+    pepper:    { name: 'Bell pepper', k: 31, p: 1, c: 6, f: 0.3, fb: 2.1 },
+    chickpeas: { name: 'Chickpeas, canned', k: 139, p: 7, c: 22.5, f: 2.5, fb: 6.4 },
+    kidney:    { name: 'Kidney beans, canned', k: 120, p: 8, c: 21, f: 0.5, fb: 6.5 },
+    blackbean: { name: 'Black beans, canned', k: 91, p: 6, c: 16.6, f: 0.3, fb: 6.9 },
+    peas:      { name: 'Green peas, frozen', k: 77, p: 5.2, c: 13.6, f: 0.4, fb: 4.5 },
+    crushed:   { name: 'Crushed tomatoes', k: 32, p: 1.6, c: 7.3, f: 0.3, fb: 1.9 },
+    ggpaste:   { name: 'Ginger-garlic paste', k: 100, p: 3, c: 18, f: 1, fb: 2 },
+    rice:      { name: 'Basmati rice', k: 360, p: 7.1, c: 79, f: 0.7, fb: 1.3 },
+    quinoa:    { name: 'Quinoa', k: 368, p: 14.1, c: 64.2, f: 6.1, fb: 7 },
+    bread:     { name: 'Whole-wheat bread', k: 252, p: 12.5, c: 43, f: 3.5, fb: 6 },
+    apple:     { name: 'Apple', k: 52, p: 0.3, c: 13.8, f: 0.2, fb: 2.4 },
+    chana:     { name: 'Roasted chana', k: 369, p: 22.5, c: 58, f: 5.2, fb: 16.8 },
+    whey:      { name: 'Whey protein', k: 387, p: 77.4, c: 9.7, f: 4.8, fb: 0 },
+    milk:      { name: '2% milk', k: 50, p: 3.3, c: 4.8, f: 2, fb: 0 },
+  };
+
+  const DAYS = [
+    { id: 'mon', short: 'Mon', long: 'Monday' },
+    { id: 'tue', short: 'Tue', long: 'Tuesday' },
+    { id: 'wed', short: 'Wed', long: 'Wednesday' },
+    { id: 'thu', short: 'Thu', long: 'Thursday' },
+    { id: 'fri', short: 'Fri', long: 'Friday' },
+  ];
+  const PREP_DAYS = 5;
+  const FIBER_TARGET = 40;
+  const DEFAULT_TARGETS = { kcal: 2500, protein: 150 };
+  const TARGET_RANGE = { kcal: [1500, 4500], protein: [80, 260] };
+  const DEFAULT_SWAPS = { chicken: 'tandoori', keema: 'rajma', rice: 'plain', breakfast: 'wraps' };
+  const DEFAULT_PREFS = { v: 1, targets: { ...DEFAULT_TARGETS }, swaps: { ...DEFAULT_SWAPS }, milkInShake: false };
+  const DEFAULT_WEEK = { v: 1, eaten: {}, groceries: {}, cookStep: 0 };
+
+  const SWAP_OPTIONS = [
+    { key: 'chicken', label: 'Lunch chicken', options: [['tandoori', 'Tandoori'], ['tikka', 'Tikka'], ['achari', 'Achari']] },
+    { key: 'keema', label: 'Dinner keema', options: [['rajma', 'Rajma (kidney bean)'], ['blackbean', 'Black bean + chipotle']] },
+    { key: 'rice', label: 'Rice', options: [['plain', 'Plain basmati'], ['jeera', 'Jeera rice'], ['quinoa', 'Half quinoa']] },
+    { key: 'breakfast', label: 'Breakfast', options: [['wraps', 'Bhurji wraps'], ['muffins', 'Egg muffins + toast']] },
+  ];
+
+  const CHICKEN = {
+    tandoori: { bowl: 'Tandoori chicken bowl', masala: 'tandoori masala', marinade: '2 tbsp tandoori masala, 1 tsp Kashmiri chili' },
+    tikka:    { bowl: 'Chicken tikka bowl', masala: 'tikka masala powder', marinade: '2 tbsp tikka masala powder, 1 tsp Kashmiri chili, ½ tsp garam masala' },
+    achari:   { bowl: 'Achari chicken bowl', masala: 'achari masala', marinade: '2 tbsp achari masala (or 1 tsp each crushed fennel, mustard, nigella and fenugreek seeds), 1 tsp Kashmiri chili' },
+  };
+
+  const BASE_MEALS = [
+    { id: 'breakfast', time: '7:30 am', name: '2 egg-paneer bhurji wraps', items: { egg: 120, paneer: 40, tortilla: 90, onion: 25, tomato: 40, spinach: 28, oil: 3 } },
+    { id: 'snack1', time: '10:30 am', name: 'Greek yogurt chia jar + banana', items: { yogurt: 170, chia: 10, honey: 7, banana: 118 } },
+    { id: 'lunch', time: '12:30 pm', name: 'Tandoori chicken bowl + mint yogurt', items: { thigh: 136, yogurt: 80, ggpaste: 8, oil: 7, cauli: 120, pepper: 60, onion: 30, chickpeas: 50, rice: 70 } },
+    { id: 'snack2', time: '4:30 pm', name: 'Apple + 25 g roasted chana', items: { apple: 182, chana: 25 } },
+    { id: 'shake', time: 'After gym', name: 'Whey shake (1 scoop, water)', items: { whey: 31 } },
+    { id: 'dinner', time: '7:30 pm', name: 'Rajma chicken keema bowl', items: { ground: 113, kidney: 96, peas: 50, onion: 40, crushed: 82, ggpaste: 6, oil: 3, rice: 70 } },
+  ];
+
+  // Target scaling levers: alpha scales protein foods, beta scales the grain.
+  const PROTEIN_LEVER = new Set(['thigh', 'ground', 'egg', 'yogurt']);
+  const CARB_LEVER = new Set(['rice', 'quinoa']);
+
+  /* ---------- helpers ---------- */
+  const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  function deepMerge(a, b) {
+    if (b === undefined) return clone(a);
+    if (!isObj(b)) return clone(b);
+    const out = isObj(a) ? clone(a) : {};
+    for (const k of Object.keys(b)) {
+      out[k] = isObj(b[k]) && isObj(out[k]) ? deepMerge(out[k], b[k]) : clone(b[k]);
+    }
+    return out;
+  }
+  const clampN = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const ZERO = () => ({ k: 0, p: 0, c: 0, f: 0, fb: 0 });
+  const add = (a, b) => ({ k: a.k + b.k, p: a.p + b.p, c: a.c + b.c, f: a.f + b.f, fb: a.fb + b.fb });
+  function macros(food, g) {
+    const f = FOODS[food]; const r = g / 100;
+    return { k: f.k * r, p: f.p * r, c: f.c * r, f: f.f * r, fb: f.fb * r };
+  }
+  const sumTotals = (list) => list.reduce(add, ZERO());
+  const mealTotals = (items) => Object.entries(items).reduce((t, [f, g]) => add(t, macros(f, g)), ZERO());
+  const dayTotals = (meals) => meals.reduce((t, m) => add(t, mealTotals(m.items)), ZERO());
+
+  const FRACS = ['', '¼', '½', '¾'];
+  function frac(x) {
+    const q = Math.round(x * 4); const whole = Math.floor(q / 4); const part = FRACS[q % 4];
+    return whole === 0 ? (part || '0') : whole + part;
+  }
+  const grams = (x) => `${Math.round(x)} g`;
+  const pounds = (x) => `${(Math.round((x / 453.6) * 100) / 100).toString()} lb`;
+
+  function normalizePrefs(p) {
+    const out = deepMerge(DEFAULT_PREFS, isObj(p) ? p : {});
+    for (const k of ['kcal', 'protein']) {
+      const n = Number(out.targets[k]);
+      out.targets[k] = Number.isFinite(n) ? clampN(Math.round(n), TARGET_RANGE[k][0], TARGET_RANGE[k][1]) : DEFAULT_TARGETS[k];
+    }
+    for (const g of SWAP_OPTIONS) {
+      if (!g.options.some(([v]) => v === out.swaps[g.key])) out.swaps[g.key] = DEFAULT_SWAPS[g.key];
+    }
+    out.milkInShake = !!out.milkInShake;
+    return out;
+  }
+
+  /* ---------- meals ---------- */
+  function buildMeals(prefs) {
+    const s = prefs.swaps;
+    const meals = BASE_MEALS.map((m) => ({ ...m, items: { ...m.items } }));
+    const by = (id) => meals.find((m) => m.id === id);
+
+    by('lunch').name = CHICKEN[s.chicken].bowl + ' + mint yogurt';
+    if (s.keema === 'blackbean') {
+      const d = by('dinner'); d.items.blackbean = d.items.kidney; delete d.items.kidney;
+      d.name = 'Black bean chicken keema bowl';
+    }
+    if (s.rice === 'quinoa') {
+      for (const id of ['lunch', 'dinner']) { const it = by(id).items; it.quinoa = it.rice / 2; it.rice = it.rice / 2; }
+    }
+    if (s.breakfast === 'muffins') {
+      const b = by('breakfast'); delete b.items.tortilla; b.items.bread = 70;
+      b.name = '3 masala egg muffins + 2 slices toast';
+    }
+    if (prefs.milkInShake) {
+      const sh = by('shake'); sh.items.milk = 244; sh.name = 'Whey shake (1 scoop + 1 cup 2% milk)';
+    }
+    return meals;
+  }
+
+  // Solve alpha (protein foods) and beta (grain) so the day hits goal kcal + protein.
+  // Both totals are linear in alpha, beta: a 2x2 system, solved with Cramer's rule.
+  function solveFactors(meals, goal) {
+    let F = ZERO(), P = ZERO(), C = ZERO();
+    for (const m of meals) for (const [f, g] of Object.entries(m.items)) {
+      const x = macros(f, g);
+      if (PROTEIN_LEVER.has(f)) P = add(P, x); else if (CARB_LEVER.has(f)) C = add(C, x); else F = add(F, x);
+    }
+    const rk = goal.k - F.k, rp = goal.p - F.p;
+    const det = P.k * C.p - C.k * P.p;
+    let a = 1, b = 1, clamped = false;
+    if (Math.abs(det) > 1e-9) { a = (rk * C.p - C.k * rp) / det; b = (P.k * rp - rk * P.p) / det; }
+    const ca = clampN(a, 0.5, 2);
+    if (ca !== a) { clamped = true; a = ca; b = (rk - a * P.k) / C.k; }
+    const cb = clampN(b, 0.25, 3);
+    if (cb !== b) { clamped = true; b = cb; }
+    if (Math.abs(a - 1) < 0.01) a = 1;
+    if (Math.abs(b - 1) < 0.01) b = 1;
+    return { a, b, clamped };
+  }
+
+  function scaleMeals(meals, { a, b }) {
+    return meals.map((m) => ({
+      ...m,
+      items: Object.fromEntries(Object.entries(m.items).map(([f, g]) => {
+        const k = PROTEIN_LEVER.has(f) ? a : CARB_LEVER.has(f) ? b : 1;
+        return [f, k === 1 ? g : Math.max(0, Math.round((g * k) / 5) * 5)];
+      })),
+    }));
+  }
+
+  /* ---------- groceries ---------- */
+  const GROCERY = [
+    { sec: 'Meat & eggs', id: 'thigh', food: 'thigh', name: 'Chicken thighs, boneless skinless', kind: 'lb', perLb: 3.35 },
+    { sec: 'Meat & eggs', id: 'ground', food: 'ground', name: 'Ground chicken', kind: 'lb', perLb: 4, note: () => 'A 1 lb pack is fine (−4 g protein/day)' },
+    { sec: 'Meat & eggs', id: 'egg', food: 'egg', name: 'Large eggs', kind: 'pack', packG: 600, price: 3, fmt: (n) => (n === 1 ? '1 dozen' : `${n} dozen`), note: (g) => `${Math.round(g / 50)} eggs this week` },
+    { sec: 'Dairy', id: 'yogurt', food: 'yogurt', name: 'Nonfat plain Greek yogurt', kind: 'pack', packG: 907, price: 5, fmt: (n) => `${n} × 32 oz tub${n > 1 ? 's' : ''}`, note: (g) => `${g} g this week` },
+    { sec: 'Dairy', id: 'paneer', food: 'paneer', name: 'Paneer', kind: 'pack', packG: 340, price: 7, fmt: (n) => `${n} block${n > 1 ? 's' : ''}, 12–14 oz`, note: (g) => `Use ${g} g, freeze the rest` },
+    { sec: 'Dairy', id: 'milk', food: 'milk', name: '2% milk', kind: 'pack', packG: 1890, price: 2.75, fmt: (n) => `${n} × half gallon` },
+    { sec: 'Pantry', id: 'rice', food: 'rice', name: 'White basmati rice', kind: 'bulk', perKg: 5.7, note: (g) => `≈ ${frac(g / 200)} cups dry` },
+    { sec: 'Pantry', id: 'quinoa', food: 'quinoa', name: 'Quinoa', kind: 'bulk', perKg: 9, note: (g) => `≈ ${frac(g / 170)} cups dry` },
+    { sec: 'Pantry', id: 'tortilla', food: 'tortilla', name: 'Whole-wheat tortillas, 8"', kind: 'count', each: 45, unit: ['tortilla', 'tortillas'], packN: 10, price: 3 },
+    { sec: 'Pantry', id: 'bread', food: 'bread', name: 'Whole-wheat bread', kind: 'pack', packG: 570, price: 3.5, fmt: (n) => `${n} loaf`, note: () => '10 slices this week' },
+    { sec: 'Pantry', id: 'chickpeas', food: 'chickpeas', name: 'Chickpeas', kind: 'pack', packG: 250, price: 1, fmt: (n) => `${n} × 15 oz can${n > 1 ? 's' : ''}` },
+    { sec: 'Pantry', id: 'kidney', food: 'kidney', name: 'Red kidney beans', kind: 'pack', packG: 250, price: 1, fmt: (n) => `${n} × 15 oz can${n > 1 ? 's' : ''}` },
+    { sec: 'Pantry', id: 'blackbean', food: 'blackbean', name: 'Black beans', kind: 'pack', packG: 250, price: 1, fmt: (n) => `${n} × 15 oz can${n > 1 ? 's' : ''}` },
+    { sec: 'Pantry', id: 'chipotle', name: 'Chipotle powder', fixed: '1 small jar', price: 3, when: (p) => p.swaps.keema === 'blackbean', note: () => '1 tsp this week' },
+    { sec: 'Pantry', id: 'crushed', food: 'crushed', name: 'Crushed tomatoes', kind: 'pack', packG: 411, price: 2, fmt: (n) => `${n} × 14.5 oz can${n > 1 ? 's' : ''}` },
+    { sec: 'Pantry', id: 'chia', food: 'chia', name: 'Chia seeds', kind: 'pack', packG: 340, price: 5, fmt: () => '1 small bag', note: (g) => `${g} g this week` },
+    { sec: 'Pantry', id: 'chana', food: 'chana', name: 'Roasted chana', kind: 'bulk', perKg: 24 },
+    { sec: 'Pantry', id: 'ggpaste', food: 'ggpaste', name: 'Ginger-garlic paste', kind: 'pack', packG: 200, price: 3, fmt: () => '1 jar', note: (g) => `${g} g this week` },
+    { sec: 'Produce', id: 'banana', food: 'banana', name: 'Bananas', kind: 'count', each: 118, unit: ['banana', 'bananas'], priceEach: 0.3 },
+    { sec: 'Produce', id: 'apple', food: 'apple', name: 'Apples', kind: 'count', each: 182, unit: ['apple', 'apples'], priceEach: 0.6 },
+    { sec: 'Produce', id: 'cauli', food: 'cauli', name: 'Cauliflower', kind: 'count', each: 600, unit: ['large head', 'large heads'], priceEach: 3 },
+    { sec: 'Produce', id: 'pepper', food: 'pepper', name: 'Bell peppers', kind: 'count', each: 150, unit: ['pepper', 'peppers'], priceEach: 1.25 },
+    { sec: 'Produce', id: 'onion', food: 'onion', name: 'Onions', kind: 'count', each: 150, unit: ['onion', 'onions'], priceEach: 0.5, note: () => 'Make 1 of them red' },
+    { sec: 'Produce', id: 'tomato', food: 'tomato', name: 'Tomatoes', kind: 'count', each: 100, unit: ['tomato', 'tomatoes'], priceEach: 0.75 },
+    { sec: 'Produce', id: 'spinach', food: 'spinach', name: 'Baby spinach', kind: 'pack', packG: 142, price: 3, fmt: (n) => `${n} × 5 oz bag` },
+    { sec: 'Produce', id: 'lemon', name: 'Lemons', fixed: '2', price: 1 },
+    { sec: 'Produce', id: 'herbs', name: 'Cilantro and mint', fixed: '1 bunch each', price: 2 },
+    { sec: 'Frozen', id: 'peas', food: 'peas', name: 'Green peas', kind: 'pack', packG: 454, price: 2, fmt: (n) => `${n} × 1 lb bag`, note: (g) => `Use ${g} g` },
+  ];
+
+  const CONTAINERS = [
+    { id: 'c-bowls', name: '10 × 32 oz two-compartment containers', note: 'Freezer + microwave safe; glass preferred (turmeric stains plastic)' },
+    { id: 'c-cups', name: '5 × 2–4 oz sauce cups', note: 'Mint yogurt' },
+    { id: 'c-jars', name: '5 × 8 oz jars', note: 'Yogurt chia' },
+    { id: 'c-wrap', name: 'Parchment, foil, 2 gallon freezer bags', note: 'Breakfast' },
+  ];
+
+  const AT_HOME = [
+    'Whey, honey, oil, salt',
+    'Tandoori/tikka/achari masala, garam masala, cumin seeds + powder, coriander powder, turmeric, Kashmiri chili powder, chaat masala',
+    'Hot sauce or green chutney',
+  ];
+
+  function buildGroceries(weekly, prefs) {
+    const sections = [];
+    const bySec = {};
+    for (const it of GROCERY) {
+      if (it.when && !it.when(prefs)) continue;
+      let qty, price, note = '';
+      if (it.fixed) { qty = it.fixed; price = it.price; if (it.note) note = it.note(); }
+      else {
+        const g = weekly[it.food] || 0;
+        if (g <= 0) continue;
+        if (it.kind === 'lb') {
+          const lb = Math.ceil((g / 453.6) * 4 - 1e-6) / 4;
+          qty = `${lb} lb`; price = lb * it.perLb; note = `${Math.round(g)} g raw`;
+        } else if (it.kind === 'pack') {
+          const n = Math.ceil(g / it.packG - 1e-6); qty = it.fmt(n); price = n * it.price;
+        } else if (it.kind === 'count') {
+          const n = Math.ceil(g / it.each - 1e-6);
+          qty = `${n} ${n === 1 ? it.unit[0] : it.unit[1]}`;
+          price = it.packN ? Math.ceil(n / it.packN) * it.price : n * it.priceEach;
+        } else {
+          const gg = Math.ceil(g / 25 - 1e-6) * 25; qty = `${gg} g`; price = (gg / 1000) * it.perKg;
+        }
+        if (it.note) note = it.kind === 'lb' ? `${it.note(Math.round(g))} · ${note}` : it.note(Math.round(g));
+      }
+      if (!bySec[it.sec]) { bySec[it.sec] = { name: it.sec, items: [] }; sections.push(bySec[it.sec]); }
+      bySec[it.sec].items.push({ id: it.id, name: it.name, qty, note, price: Math.round(price * 100) / 100 });
+    }
+    return sections;
+  }
+
+  /* ---------- recipes ---------- */
+  function buildRecipes(prefs, wk) {
+    const s = prefs.swaps;
+    const ch = CHICKEN[s.chicken];
+    const eggs = Math.round(wk('breakfast', 'egg') / 50);
+    const out = [];
+
+    if (s.breakfast === 'wraps') {
+      const n = Math.round(wk('breakfast', 'tortilla') / 45);
+      out.push({
+        id: 'breakfast', title: 'Egg-paneer bhurji wraps', yields: `${n} wraps · 2 per day`,
+        ingredients: [
+          `${eggs} eggs`, `${grams(wk('breakfast', 'paneer'))} paneer, crumbled`, '1 onion, finely chopped', '2 tomatoes, chopped',
+          '1 bag (5 oz) baby spinach', '1 tbsp oil', '1 tsp cumin seeds, ½ tsp turmeric, 1 tsp chili powder, ½ tsp garam masala, salt',
+          `${n} whole-wheat tortillas (8")`, 'Hot sauce or green chutney',
+        ],
+        steps: [
+          'Heat oil, crackle cumin. Onion 3 min, then tomatoes + spices 3 min.',
+          'Wilt spinach, add paneer, pour in beaten eggs; stir on medium-low until just set.',
+          'Spread on a tray, cool 15 min.',
+          'Warm tortillas 15 s, fill each with ~⅓ cup, add chutney, roll burrito-style.',
+          'Wrap in parchment then foil; bag and freeze.',
+        ],
+      });
+    } else {
+      out.push({
+        id: 'breakfast', title: 'Masala egg muffins', yields: '~15 muffins · 3 per day + 2 slices toast',
+        ingredients: [
+          `${eggs} eggs`, `${grams(wk('breakfast', 'paneer'))} paneer, crumbled`, '1 onion, finely chopped', '2 tomatoes, chopped',
+          '1 bag (5 oz) baby spinach', '1 tbsp oil + oil spray for the tin', '1 tsp cumin seeds, ½ tsp turmeric, 1 tsp chili powder, ½ tsp garam masala, salt',
+          '10 slices whole-wheat bread (toast in the morning)',
+        ],
+        steps: [
+          'Heat oil, crackle cumin. Onion 3 min, then tomatoes + spices 3 min. Wilt spinach. Cool 5 min.',
+          'Whisk eggs with salt; stir in the veg and paneer.',
+          'Spray a muffin tin, fill cups ¾ full (~15 muffins; two batches if you have one 12-cup tin).',
+          'Bake at 350°F for 20–25 min, until the centers are set.',
+          'Cool on a rack, bag in 5 portions of 3, freeze.',
+        ],
+        note: 'Reheat 3 muffins 60–90 s from frozen, covered with a damp paper towel.',
+      });
+    }
+
+    const marinadeYogurt = (wk('lunch', 'yogurt') * 30) / 80;
+    out.push({
+      id: 'lunch', title: `${ch.bowl}s`, yields: '5 bowls',
+      ingredients: [
+        `Chicken: ${grams(wk('lunch', 'thigh'))} (${pounds(wk('lunch', 'thigh'))}) boneless thighs, halved`,
+        `${grams(marinadeYogurt)} Greek yogurt`, '2 tbsp ginger-garlic paste', ch.marinade, 'Juice of 1 lemon, 1 tsp salt, 1 tbsp oil',
+        'Veg tray: 1 large head cauliflower, in florets', '2 bell peppers + 1 red onion, in chunks',
+        '1 can chickpeas, drained and patted dry', `1½ tbsp oil, 1 tbsp ${ch.masala}, salt`,
+      ],
+      steps: [
+        'Marinate the chicken (even 30 min helps; overnight is better).',
+        'Oven to 425°F. Chicken on one foil-lined pan, veg + chickpeas on another.',
+        'Roast 25 min, flip the veg halfway. Thighs are done at 175°F inside.',
+        'Rest 5 min, slice.',
+      ],
+    });
+
+    const bb = s.keema === 'blackbean';
+    out.push({
+      id: 'dinner', title: bb ? 'Black bean chicken keema' : 'Rajma chicken keema', yields: '5 bowls · Instant Pot',
+      ingredients: [
+        `${grams(wk('dinner', 'ground'))} (${pounds(wk('dinner', 'ground'))}) ground chicken`,
+        bb ? '2 cans black beans, drained and rinsed' : '2 cans kidney beans, drained and rinsed',
+        '1 can crushed tomatoes', `${grams(wk('dinner', 'peas'))} frozen peas`, '1 large onion, chopped', '1 tbsp ginger-garlic paste', '1 tbsp oil',
+        '1 tsp cumin seeds, 1 tbsp coriander powder, 1 tsp each cumin powder / turmeric / garam masala, 1–2 tsp chili powder, salt',
+        ...(bb ? ['1 tsp chipotle powder'] : []),
+        '½ cup water, lemon, cilantro',
+      ],
+      steps: [
+        'Sauté: oil + cumin seeds, onion 4 min, paste 1 min, chicken 5 min (break it up).',
+        `Spices${bb ? ' + chipotle' : ''} 30 s, then tomatoes, beans, water; scrape the bottom clean (avoids the burn warning).`,
+        'High pressure 8 min, quick release.',
+        'Sauté: peas 2 min. Finish with lemon + cilantro.',
+      ],
+    });
+
+    const riceG = wk('lunch', 'rice') + wk('dinner', 'rice');
+    const quinoaG = wk('lunch', 'quinoa') + wk('dinner', 'quinoa');
+    const riceTitle = s.rice === 'jeera' ? 'Jeera rice' : s.rice === 'quinoa' ? 'Basmati + quinoa' : 'Basmati rice';
+    out.push({
+      id: 'rice', title: riceTitle, yields: '10 portions',
+      ingredients: [
+        `${grams(riceG)} white basmati (≈ ${frac(riceG / 200)} cups dry)`,
+        ...(quinoaG ? [`${grams(quinoaG)} quinoa (≈ ${frac(quinoaG / 170)} cups dry)`] : []),
+        ...(s.rice === 'jeera' ? ['1 tsp cumin seeds, toasted in 1 tsp oil or ghee'] : []),
+      ],
+      steps: [
+        `Rinse the rice 3×${quinoaG ? ' and the quinoa well (removes bitterness)' : ''}.`,
+        quinoaG ? 'Cook together in the rice cooker; add a little extra water above the line (quinoa takes ~1 : 1¾).' : "Cook to the rice cooker's water line (~1 : 1½ by volume).",
+        s.rice === 'jeera' ? 'Fluff, stir in the toasted cumin seeds, spread on a tray to cool.' : 'Fluff, spread on a tray to cool.',
+      ],
+      note: 'Needs a 5½-cup+ cooker; otherwise two rounds.',
+    });
+
+    out.push({
+      id: 'mint', title: 'Mint yogurt', yields: '5 cups',
+      ingredients: [`${grams((wk('lunch', 'yogurt') * 50) / 80)} Greek yogurt`, 'Chopped mint + cilantro', '½ tsp roasted cumin, ½ tsp chaat masala, pinch of salt', 'Squeeze of lemon'],
+      steps: ['Stir together, split into 5 cups.'],
+    });
+
+    out.push({
+      id: 'jars', title: 'Yogurt chia jars', yields: '5 jars',
+      ingredients: [`Per jar: ${grams(wk('snack1', 'yogurt') / PREP_DAYS)} Greek yogurt`, '1 tbsp (10 g) chia', '1 tsp honey'],
+      steps: ['Stir, lid, refrigerate. Eat with a banana.'],
+    });
+    return out;
+  }
+
+  /* ---------- cook plan ---------- */
+  function buildSteps(prefs, wk) {
+    const s = prefs.swaps;
+    const ch = CHICKEN[s.chicken];
+    const muffins = s.breakfast === 'muffins';
+    const bb = s.keema === 'blackbean';
+    const grain = s.rice === 'quinoa' ? 'rice + quinoa' : 'rice';
+
+    // Batch quantities, all from the scaled plan.
+    const onions = (g) => `${frac(g / 150)} medium onion${g / 150 > 1.1 ? 's' : ''} (~${Math.round(g)} g)`;
+    const riceG = wk('lunch', 'rice') + wk('dinner', 'rice');
+    const quinoaG = wk('lunch', 'quinoa') + wk('dinner', 'quinoa');
+    const grainNeed = [
+      `${grams(riceG)} basmati (≈ ${frac(riceG / 200)} cups dry)`,
+      ...(quinoaG ? [`${grams(quinoaG)} quinoa (≈ ${frac(quinoaG / 170)} cups dry)`] : []),
+    ];
+    const thigh = wk('lunch', 'thigh');
+    const ground = wk('dinner', 'ground');
+    const lunchY = wk('lunch', 'yogurt');
+    const jarY = wk('snack1', 'yogurt');
+    const eggs = Math.round(wk('breakfast', 'egg') / 50);
+    const tomatoes = Math.max(1, Math.round(wk('breakfast', 'tomato') / 100));
+    const cookedPerBowl = ((riceG + quinoaG) * 3) / 10; // dry basmati/quinoa roughly triples when cooked
+
+    return [
+      { start: 0, end: 20, title: 'Prep', equip: ['Counter', 'Rice cooker'],
+        text: [`Rinse ${grain}, start the rice cooker.`, 'Oven to 425°F.', `Mix the ${ch.masala} marinade, coat the chicken.`, 'Chop onions and tomatoes.'],
+        need: [
+          ...grainNeed,
+          `Chicken thighs: ${grams(thigh)} (${pounds(thigh)}), halved`,
+          `Marinade: ${grams((lunchY * 30) / 80)} Greek yogurt, 2 tbsp ginger-garlic paste, ${ch.marinade}, juice of 1 lemon, 1 tsp salt, 1 tbsp oil`,
+          `Chop for bhurji: ${onions(wk('breakfast', 'onion'))} + ${tomatoes} tomato${tomatoes > 1 ? 'es' : ''}`,
+          `Chop for keema: ${onions(wk('dinner', 'onion'))}`,
+        ],
+        timers: [{ label: 'Rice', min: 45 }] },
+      { start: 20, end: 40, title: 'Instant Pot', equip: ['Instant Pot'],
+        text: ['Sauté the keema base: cumin, onion, paste, chicken.', `Add spices${bb ? ' + chipotle' : ''}, tomatoes, ${bb ? 'black' : 'kidney'} beans, water. Scrape the bottom.`, '8 min high pressure (plus ~10 min to come up).'],
+        need: [
+          `Ground chicken: ${grams(ground)} (${pounds(ground)})`,
+          '1 tbsp oil, 1 tsp cumin seeds, 1 tbsp ginger-garlic paste',
+          `The chopped keema onion (~${Math.round(wk('dinner', 'onion'))} g)`,
+          `1 tbsp coriander powder, 1 tsp each cumin powder / turmeric / garam masala, 1–2 tsp chili powder, salt${bb ? ', 1 tsp chipotle powder' : ''}`,
+          `2 cans (15 oz) ${bb ? 'black' : 'kidney'} beans, drained and rinsed (~${grams(wk('dinner', bb ? 'blackbean' : 'kidney'))})`,
+          '1 can (14.5 oz) crushed tomatoes',
+          '½ cup water',
+        ],
+        timers: [{ label: 'Pressure', min: 8 }] },
+      { start: 40, end: 50, title: 'Veg tray', equip: ['Counter'],
+        text: ['Cut cauliflower, peppers, red onion.', `Toss with chickpeas, oil, ${ch.masala}, salt.`],
+        need: [
+          `1 large head cauliflower (~${grams(wk('lunch', 'cauli'))} florets)`,
+          `${Math.max(1, Math.round(wk('lunch', 'pepper') / 150))} bell peppers (~${grams(wk('lunch', 'pepper'))})`,
+          `1 red onion (~${grams(wk('lunch', 'onion'))})`,
+          '1 can (15 oz) chickpeas, drained and patted dry',
+          `1½ tbsp oil, 1 tbsp ${ch.masala}, salt`,
+        ],
+        timers: [] },
+      { start: 50, end: 60, title: 'Oven in', equip: ['Oven', 'Rice cooker'],
+        text: ['Both pans in for 25 min. Flip the veg halfway.', `Fluff the ${grain}, spread on a tray to cool.`],
+        need: ['2 sheet pans (chicken on foil)', '1 large tray for the rice'],
+        timers: [{ label: 'Oven', min: 25 }, { label: 'Flip veg', min: 12 }] },
+      { start: 60, end: 65, title: 'Finish keema', equip: ['Instant Pot'],
+        text: ['Quick release.', 'Stir in peas on Sauté, 2 min.', 'Add lemon + cilantro.'],
+        need: [`Frozen peas: ${grams(wk('dinner', 'peas'))}`, 'Juice of ½–1 lemon', 'A handful of chopped cilantro'],
+        timers: [{ label: 'Peas', min: 2 }] },
+      muffins
+        ? { start: 65, end: 85, title: 'Egg muffins', equip: ['Stove', 'Oven'],
+            text: ['Cook the veg base, cool 5 min, whisk with eggs + paneer, fill the muffin tin.', 'Pull oven pans at 1:15, rest the chicken 5 min.', 'Oven down to 350°F; bake muffins 20–25 min.'],
+            need: [
+              `${eggs} eggs`, `Paneer: ${grams(wk('breakfast', 'paneer'))}, crumbled`,
+              'The chopped bhurji onion + tomatoes', `Baby spinach: 1 bag (5 oz, ~${grams(wk('breakfast', 'spinach'))})`,
+              '1 tbsp oil + oil spray, 1 tsp cumin seeds, ½ tsp turmeric, 1 tsp chili powder, ½ tsp garam masala, salt',
+              'Muffin tin (~15 cups total)',
+            ],
+            timers: [{ label: 'Muffins', min: 22 }, { label: 'Rest chicken', min: 5 }] }
+        : { start: 65, end: 85, title: 'Bhurji', equip: ['Stove'],
+            text: ['Cook the egg-paneer bhurji.', 'Pull oven pans at 1:15, rest the chicken 5 min.', 'Spread bhurji on a tray to cool.'],
+            need: [
+              `${eggs} eggs, beaten`, `Paneer: ${grams(wk('breakfast', 'paneer'))}, crumbled`,
+              'The chopped bhurji onion + tomatoes', `Baby spinach: 1 bag (5 oz, ~${grams(wk('breakfast', 'spinach'))})`,
+              '1 tbsp oil, 1 tsp cumin seeds, ½ tsp turmeric, 1 tsp chili powder, ½ tsp garam masala, salt',
+            ],
+            timers: [{ label: 'Rest chicken', min: 5 }, { label: 'Cool bhurji', min: 15 }] },
+      { start: 85, end: 100, title: 'Cold stuff', equip: ['Counter'],
+        text: ['Slice the chicken.', 'Make the mint yogurt, split into 5 cups.', 'Make 5 yogurt chia jars.'],
+        need: [
+          `Mint yogurt: ${grams((lunchY * 50) / 80)} Greek yogurt, chopped mint + cilantro, ½ tsp roasted cumin, ½ tsp chaat masala, pinch of salt, squeeze of lemon`,
+          `Chia jars: ${grams(jarY)} Greek yogurt (${grams(jarY / PREP_DAYS)} per jar), ${grams(wk('snack1', 'chia'))} chia (1 tbsp per jar), 5 tsp honey`,
+          '5 sauce cups + 5 jars',
+        ],
+        timers: [] },
+      muffins
+        ? { start: 100, end: 125, title: 'Pack breakfast', equip: ['Counter'],
+            text: ['Cool muffins on a rack.', 'Bag in 5 portions of 3 and freeze.', 'Bag the bread with them.'],
+            need: ['5 freezer bags (3 muffins each)', '10 slices whole-wheat bread'],
+            timers: [] }
+        : { start: 100, end: 125, title: 'Wraps', equip: ['Counter'],
+            text: ['Warm tortillas 15 s, fill each with ~⅓ cup bhurji + chutney.', 'Roll burrito-style, wrap in parchment then foil.', 'Bag and freeze all 10.'],
+            need: [`${Math.round(wk('breakfast', 'tortilla') / 45)} whole-wheat tortillas (8")`, 'Hot sauce or green chutney', 'Parchment, foil, 2 gallon freezer bags'],
+            timers: [] },
+      { start: 125, end: 150, title: 'Bowls', equip: ['Counter'],
+        text: [`Split the ${grain} into 10 piles.`, 'Portion 5 lunch + 5 dinner bowls. Label them.', 'Mon–Wed into the fridge, Thu–Fri into the freezer.'],
+        need: [
+          '10 × 32 oz two-compartment containers',
+          `${grain[0].toUpperCase() + grain.slice(1)}: ~${grams(cookedPerBowl)} cooked per bowl (${grams((riceG + quinoaG) / 10)} dry)`,
+          `Lunch: chicken (~${grams((thigh * 0.75) / PREP_DAYS)} cooked per bowl) + ⅕ of the veg tray`,
+          'Dinner: ⅕ of the keema per bowl (~1⅓ cups)',
+        ],
+        timers: [] },
+      { start: 150, end: 180, title: 'Clean up', equip: ['Buffer'],
+        text: ['Clean up. This doubles as buffer time if anything ran long.'],
+        need: [],
+        timers: [] },
+    ];
+  }
+
+  function buildStorage(prefs) {
+    const muffins = prefs.swaps.breakfast === 'muffins';
+    return {
+      rows: [
+        { item: 'Mon–Wed bowls (3 lunch, 3 dinner)', where: 'Fridge', reheat: 'Microwave 2–2½ min, stir halfway; 1 tbsp water on rice' },
+        { item: 'Thu–Fri bowls (2 lunch, 2 dinner)', where: 'Freezer → fridge Wed night', reheat: 'Same; +1 min if still icy' },
+        muffins
+          ? { item: 'Egg muffins (15)', where: 'Freezer', reheat: '3 muffins, damp paper towel, 60–90 s' }
+          : { item: 'Breakfast wraps (10)', where: 'Freezer', reheat: 'Remove foil, damp paper towel, 1½–2 min, flip halfway' },
+        { item: 'Yogurt jars, mint yogurt (5 each)', where: 'Fridge, good through Fri', reheat: 'Cold; add mint yogurt after heating the bowl' },
+        { item: 'Apples, bananas, roasted chana', where: 'Counter', reheat: '—' },
+      ],
+      tips: [
+        'Cool food on trays; into the fridge or freezer within ~1 hour (rice especially).',
+        'Reheat bowls until steaming throughout.',
+        'Glass going into the freezer: leave ~½ inch headspace; thaw in the fridge before microwaving.',
+        "Pack the next day's lunch, snacks and whey scoop the night before.",
+      ],
+    };
+  }
+
+  /* ---------- derive ---------- */
+  function derive(rawPrefs) {
+    const prefs = normalizePrefs(rawPrefs);
+    const base = buildMeals(prefs);
+    // Reference = brief's plan (default swaps) at default targets; milk counts as an intentional add.
+    const ref = dayTotals(buildMeals({ ...prefs, swaps: DEFAULT_SWAPS }));
+    const goal = {
+      k: ref.k + (prefs.targets.kcal - DEFAULT_TARGETS.kcal),
+      p: ref.p + (prefs.targets.protein - DEFAULT_TARGETS.protein),
+    };
+    const factors = solveFactors(base, goal);
+    const scaled = scaleMeals(base, factors);
+    const meals = scaled.map((m) => ({
+      ...m,
+      list: Object.entries(m.items).map(([food, g]) => ({ food, g, name: FOODS[food].name })),
+      tot: mealTotals(m.items),
+    }));
+    const totals = sumTotals(meals.map((m) => m.tot));
+    const weekly = {};
+    for (const m of scaled) for (const [f, g] of Object.entries(m.items)) weekly[f] = (weekly[f] || 0) + g * PREP_DAYS;
+    const wk = (mealId, food) => (scaled.find((m) => m.id === mealId).items[food] || 0) * PREP_DAYS;
+    return {
+      prefs, meals, totals, goal, factors, weekly,
+      groceries: buildGroceries(weekly, prefs),
+      recipes: buildRecipes(prefs, wk),
+      steps: buildSteps(prefs, wk),
+      storage: buildStorage(prefs),
+    };
+  }
+
+  // Portions that differ between two derived plans (for the Targets preview).
+  function portionChanges(a, b) {
+    const out = [];
+    a.meals.forEach((m, i) => {
+      const n = b.meals[i];
+      for (const [f, g] of Object.entries(m.items)) {
+        const g2 = n.items[f];
+        if (g2 !== undefined && Math.round(g2) !== Math.round(g)) out.push({ meal: m.id, food: f, name: FOODS[f].name, from: g, to: g2 });
+      }
+    });
+    return out;
+  }
+
+  function portionLabel(food, g) {
+    if (food === 'egg') return `${Math.round(g)} g (≈ ${frac(g / 50)} eggs)`;
+    if (food === 'tortilla') return `${Math.round(g / 45)} × 45 g`;
+    if (food === 'bread') return `${Math.round(g)} g (2 slices)`;
+    if (food === 'rice' || food === 'quinoa') return `${Math.round(g)} g dry`;
+    if (food === 'whey') return `${Math.round(g)} g (1 scoop)`;
+    if (food === 'milk') return `${Math.round(g)} g (1 cup)`;
+    return `${Math.round(g)} g`;
+  }
+
+  function todayId(d) {
+    return ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.getDay()];
+  }
+
+  root.MP = {
+    FOODS, DAYS, FIBER_TARGET, DEFAULT_TARGETS, TARGET_RANGE, DEFAULT_SWAPS, DEFAULT_PREFS, DEFAULT_WEEK, SWAP_OPTIONS,
+    CONTAINERS, AT_HOME, PROTEIN_LEVER, CARB_LEVER,
+    clone, deepMerge, isObj, normalizePrefs, buildMeals, dayTotals, mealTotals, sumTotals, derive, portionChanges, portionLabel, todayId, frac,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script id="sync">
+/* ===== Sync layer: local-first store <-> claude.ai doc store (or localStorage fallback) ===== */
+(function (root) {
+  'use strict';
+  const MP = root.MP;
+  const DOCS = ['prefs', 'week'];
+  const LS_PREFIX = 'mealprep.';
+
+  function lsRead(key) { try { const v = localStorage.getItem(LS_PREFIX + key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function lsWrite(key, v) { try { localStorage.setItem(LS_PREFIX + key, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+
+  // Same surface as the db DocumentReference subset we use.
+  function localBackend() {
+    return {
+      kind: 'local',
+      ref(doc) {
+        return {
+          async set(d) { lsWrite(doc, d); },
+          async update(p) { lsWrite(doc, MP.deepMerge(lsRead(doc) || {}, p)); },
+          onSnapshot(next) {
+            const v = lsRead(doc);
+            setTimeout(() => next({ exists: !!v, data: () => v, metadata: { fromCache: false, hasPendingWrites: false } }), 0);
+            return () => {};
+          },
+        };
+      },
+    };
+  }
+
+  async function dbBackend() {
+    const c = root.claude;
+    if (!c || typeof c.use !== 'function') return null;
+    try {
+      const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
+      if (!db || !user) return null;
+      const uid = await user.id();
+      if (!uid) return null;
+      const col = db.collection('data/users/' + uid);
+      return { kind: 'db', ref: (doc) => col.doc('mealprep-' + doc) };
+    } catch (e) { return null; }
+  }
+
+  function create({ getDoc, onRemote, onStatus }) {
+    const st = {};
+    DOCS.forEach((d) => { st[d] = { pending: null, replace: false, inflight: null, timer: 0, exists: null, unsub: null }; });
+    let backend = null, mode = 'connecting', live = false, staleTimer = 0, stopped = false;
+
+    const busy = () => DOCS.some((d) => st[d].pending || st[d].inflight);
+    const emit = () => onStatus(mode, busy());
+    const setMode = (m) => { mode = m; emit(); };
+
+    function overlay(doc) {
+      const s = st[doc]; let o = {};
+      if (s.inflight) o = MP.deepMerge(o, s.inflight.patch);
+      if (s.pending) o = MP.deepMerge(o, s.pending);
+      return o;
+    }
+
+    function queue(doc, patch, replace) {
+      const s = st[doc];
+      if (replace) { s.pending = MP.clone(patch); s.replace = true; }
+      else s.pending = MP.deepMerge(s.pending || {}, patch);
+      clearTimeout(s.timer);
+      s.timer = setTimeout(() => flush(doc), 300);
+      emit();
+    }
+
+    async function flush(doc) {
+      const s = st[doc];
+      if (!backend || s.inflight || !s.pending) return;
+      const patch = s.pending, replace = s.replace;
+      s.pending = null; s.replace = false; s.inflight = { patch, replace };
+      const ref = backend.ref(doc);
+      try {
+        if (replace || s.exists === false) await ref.set(replace ? patch : MP.clone(getDoc(doc)));
+        else await ref.update(patch);
+        s.exists = true;
+      } catch (e) {
+        const code = e && e.code;
+        if (code === 'invalid_argument' && !replace) {
+          // update() on a missing doc: create it from the full local doc instead.
+          try { await ref.set(MP.clone(getDoc(doc))); s.exists = true; }
+          catch (e2) { s.inflight = null; setMode('error'); return; }
+        } else if (code === 'unavailable' || code === 'resource_exhausted') {
+          s.pending = s.pending ? MP.deepMerge(patch, s.pending) : patch;
+          s.replace = s.replace || replace;
+          s.inflight = null;
+          setTimeout(() => flush(doc), 1500 + Math.random() * 1500);
+          return;
+        } else { s.inflight = null; setMode('error'); return; }
+      }
+      s.inflight = null;
+      if (s.pending) flush(doc); else emit();
+    }
+
+    function attach(be) {
+      backend = be;
+      for (const doc of DOCS) {
+        const s = st[doc];
+        let seeded = false;
+        s.unsub = be.ref(doc).onSnapshot((snap) => {
+          if (stopped) return;
+          s.exists = snap.exists;
+          if (!snap.metadata.fromCache && !live) { live = true; clearTimeout(staleTimer); setMode(be.kind === 'db' ? 'synced' : 'local'); }
+          if (snap.metadata.hasPendingWrites) return;
+          if ((s.replace && s.pending) || (s.inflight && s.inflight.replace)) return;
+          if (!snap.exists) {
+            // First visit on this account: seed the store with what this device already has.
+            if (!snap.metadata.fromCache && !seeded) { seeded = true; queue(doc, MP.clone(getDoc(doc)), true); }
+            return;
+          }
+          onRemote(doc, snap.data(), overlay(doc));
+        }, (err) => {
+          if (stopped) return;
+          setMode(err && err.code === 'revoked' ? 'error' : 'stale');
+        });
+        if (s.pending) flush(doc);
+      }
+    }
+
+    async function start() {
+      staleTimer = setTimeout(() => { if (!live) setMode('stale'); }, 10000);
+      const be = await dbBackend();
+      if (stopped) return;
+      if (be) attach(be);
+      else { clearTimeout(staleTimer); attach(localBackend()); }
+    }
+
+    function stop() {
+      stopped = true; clearTimeout(staleTimer);
+      DOCS.forEach((d) => { clearTimeout(st[d].timer); if (st[d].unsub) st[d].unsub(); });
+    }
+
+    return { start, stop, queue };
+  }
+
+  root.MPSync = { create, lsRead, lsWrite };
+})(window);
+</script>
+
+<script id="app">
+(function () {
+  'use strict';
+  const MP = window.MP, MPSync = window.MPSync;
+  const { useState, useEffect, useMemo, useRef, useCallback, createContext, useContext } = React;
+  const html = htm.bind(React.createElement);
+  const Store = createContext(null);
+  const useStore = () => useContext(Store);
+  const DEFAULTS = { prefs: MP.DEFAULT_PREFS, week: MP.DEFAULT_WEEK };
+
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const clock = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+  const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+  /* ---------- icons ---------- */
+  const Icon = ({ d, size = 22 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.map((p, i) => html`<path key=${i} d=${p} />`)}</svg>`;
+  const I = {
+    today: ['M12 3v2', 'M12 19v2', 'M5 12H3', 'M21 12h-2', 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M6.3 6.3 4.9 4.9', 'M19.1 19.1l-1.4-1.4', 'M6.3 17.7l-1.4 1.4', 'M19.1 4.9l-1.4 1.4'],
+    groceries: ['M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 8Z', 'M9 8V6a3 3 0 0 1 6 0v2'],
+    cook: ['M12 21a7 7 0 0 0 7-7c0-4-3-6-4-9-1 2-2 3-3 3s-1.5-1-1.5-2C8 8 5 10.5 5 14a7 7 0 0 0 7 7Z', 'M12 21a3 3 0 0 0 3-3c0-2-1.5-3-3-5-1.5 2-3 3-3 5a3 3 0 0 0 3 3Z'],
+    recipes: ['M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z', 'M4 19a2 2 0 0 1 2-2h13', 'M9 7h6'],
+    more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+    check: ['M5 12.5l4.5 4.5L19 7.5'],
+    chevron: ['M6 9l6 6 6-6'],
+    x: ['M6 6l12 12', 'M18 6 6 18'],
+  };
+
+  /* ---------- routing ---------- */
+  const TABS = [['today', 'Today'], ['groceries', 'Groceries'], ['cook', 'Cook'], ['recipes', 'Recipes'], ['more', 'More']];
+  function useHashRoute() {
+    const read = () => { const h = location.hash.replace(/^#/, ''); return TABS.some(([id]) => id === h) ? h : 'today'; };
+    const [route, setRoute] = useState(read);
+    useEffect(() => {
+      const on = () => setRoute(read());
+      window.addEventListener('hashchange', on);
+      return () => window.removeEventListener('hashchange', on);
+    }, []);
+    useEffect(() => { window.scrollTo(0, 0); }, [route]);
+    return route;
+  }
+
+  /* ---------- timers (device-local) ---------- */
+  let audioCtx = null;
+  function primeAudio() {
+    try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+  }
+  function alarm() {
+    try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 250]); } catch (e) {}
+    if (!audioCtx) return;
+    try {
+      const t0 = audioCtx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+        const t = t0 + i * 0.35;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.start(t); o.stop(t + 0.27);
+      }
+    } catch (e) {}
+  }
+  function useTimers() {
+    const notified = useRef(null);
+    const [timers, setTimers] = useState(() => {
+      const t = MPSync.lsRead('timers');
+      const list = Array.isArray(t) ? t.filter((x) => x && typeof x.endAt === 'number' && typeof x.label === 'string') : [];
+      notified.current = new Set(list.filter((x) => x.endAt <= Date.now()).map((x) => x.id));
+      return list;
+    });
+    const [now, setNow] = useState(Date.now());
+    useEffect(() => { MPSync.lsWrite('timers', timers); }, [timers]);
+    const running = timers.length > 0;
+    useEffect(() => {
+      if (!running) return undefined;
+      const id = setInterval(() => setNow(Date.now()), 500);
+      return () => clearInterval(id);
+    }, [running]);
+    useEffect(() => {
+      for (const t of timers) if (now >= t.endAt && !notified.current.has(t.id)) { notified.current.add(t.id); alarm(); }
+    }, [now, timers]);
+    const start = useCallback((label, min) => {
+      primeAudio();
+      const t = Date.now();
+      setTimers((ts) => [...ts.filter((x) => x.label !== label), { id: label + '-' + t, label, min, endAt: t + min * 60000 }]);
+      setNow(t);
+    }, []);
+    const stop = useCallback((id) => setTimers((ts) => ts.filter((x) => x.id !== id)), []);
+    return { timers, now, start, stop };
+  }
+
+  function useWakeLock() {
+    useEffect(() => {
+      let lock = null, alive = true;
+      const req = async () => {
+        try {
+          if (alive && document.visibilityState === 'visible' && navigator.wakeLock) lock = await navigator.wakeLock.request('screen');
+        } catch (e) { /* not granted here */ }
+      };
+      req();
+      const onVis = () => { if (document.visibilityState === 'visible') req(); };
+      document.addEventListener('visibilitychange', onVis);
+      return () => { alive = false; document.removeEventListener('visibilitychange', onVis); try { lock && lock.release(); } catch (e) {} };
+    }, []);
+  }
+
+  /* ---------- shared bits ---------- */
+  const SYNC_LABEL = {
+    connecting: ['Connecting…', ''],
+    synced: ['Synced', 'ok'],
+    local: ['This device only', 'warn'],
+    stale: ["Can't reach sync", 'warn'],
+    error: ['Sync stopped', 'warn'],
+  };
+  function SyncChip({ mode, busy }) {
+    const [label, cls] = SYNC_LABEL[mode] || SYNC_LABEL.connecting;
+    const text = busy && mode === 'synced' ? 'Saving…' : label;
+    const title = mode === 'local' ? 'Open this page on claude.ai while signed in to sync between devices.'
+      : mode === 'stale' ? 'Showing the copy saved on this device. Changes will sync when the connection comes back.'
+      : mode === 'error' ? 'Changes are kept on this device only. Reload the page to reconnect.' : '';
+    return html`<span className=${'sync ' + cls + (busy ? ' busy' : '')} title=${title} role="status"><i></i>${text}</span>`;
+  }
+
+  function TimerStrip() {
+    const { timers } = useStore();
+    if (!timers.timers.length) return null;
+    return html`<div className="timers" aria-live="polite">
+      ${timers.timers.map((t) => {
+        const left = t.endAt - timers.now; const done = left <= 0;
+        return html`<div key=${t.id} className=${'timer' + (done ? ' done' : '')}>
+          <span>${t.label}</span>
+          <span className="timer-left">${done ? 'Done' : mmss(left)}</span>
+          <button onClick=${() => timers.stop(t.id)} aria-label=${(done ? 'Dismiss ' : 'Cancel ') + t.label + ' timer'}><${Icon} d=${I.x} size=${14} /></button>
+        </div>`;
+      })}
+    </div>`;
+  }
+
+  function Bar({ label, value, target, unit }) {
+    const pct = Math.min(100, (value / target) * 100);
+    return html`<div>
+      <div className="bar-head"><span className="bar-label">${label}</span><span className="bar-num"><b>${fmt(value)}</b> / ${fmt(target)} ${unit}</span></div>
+      <div className="bar-track" role="progressbar" aria-label=${label} aria-valuemin="0" aria-valuemax=${Math.round(target)} aria-valuenow=${Math.round(value)}>
+        <div className=${'bar-fill' + (value >= target ? ' is-met' : '')} style=${{ width: pct + '%' }}></div>
+      </div>
+    </div>`;
+  }
+
+  /* ---------- Today ---------- */
+  function MealRow({ meal, on, onToggle }) {
+    const [open, setOpen] = useState(false);
+    return html`<li className=${'meal' + (on ? ' is-done' : '')}>
+      <button className="meal-main" onClick=${onToggle} aria-pressed=${on}>
+        <span className="check">${on ? html`<${Icon} d=${I.check} size=${14} />` : null}</span>
+        <span className="meal-body">
+          <span className="meal-time">${meal.time}</span>
+          <span className="meal-name">${meal.name}</span>
+          <span className="meal-macros">${fmt(meal.tot.k)} kcal · ${fmt(meal.tot.p)} g protein · ${fmt(meal.tot.fb)} g fiber</span>
+        </span>
+      </button>
+      <button className="meal-more" onClick=${() => setOpen(!open)} aria-expanded=${open} aria-label=${'Portions for ' + meal.name}><${Icon} d=${I.chevron} size=${18} /></button>
+      ${open ? html`<ul className="portions">${meal.list.map((i) => html`<li key=${i.food}><span>${i.name}</span><span>${MP.portionLabel(i.food, i.g)}</span></li>`)}</ul>` : null}
+    </li>`;
+  }
+
+  function TodayView() {
+    const { state, plan, act } = useStore();
+    const now = new Date();
+    const tid = MP.todayId(now);
+    const weekday = MP.DAYS.some((d) => d.id === tid);
+    const [day, setDay] = useState(weekday ? tid : 'mon');
+    const eatenAll = state.week.eaten || {};
+    const eaten = eatenAll[day] || {};
+    const done = plan.meals.filter((m) => eaten[m.id]);
+    const tot = MP.sumTotals(done.map((m) => m.tot));
+    const t = state.prefs.targets;
+    const dayInfo = MP.DAYS.find((d) => d.id === day);
+    const toggle = (mealId) => act('week', { eaten: { [day]: { [mealId]: !eaten[mealId] } } });
+
+    return html`<${React.Fragment}>
+      <div className="stack" style=${{ gap: '4px' }}>
+        <h1>${dayInfo.long}</h1>
+        <p className="sub">${done.length} of ${plan.meals.length} eaten · plan is ${fmt(plan.totals.k)} kcal, ${fmt(plan.totals.p)} g protein</p>
+      </div>
+
+      ${!weekday ? html`<div className="banner"><div><b>${tid === 'sun' ? 'Sunday is cook day.' : 'Weekend: no prepped meals.'}</b>Three hours covers Mon–Fri. <a className="link" href="#groceries">Shop</a> · <a className="link" href="#cook">Start cook mode</a></div></div>` : null}
+      ${tid === 'wed' ? html`<div className="banner warn"><div><b>Tonight: thaw Thu–Fri bowls.</b>Move 2 lunch + 2 dinner bowls from the freezer to the fridge.</div></div>` : null}
+
+      <div className="days" role="group" aria-label="Day">
+        ${MP.DAYS.map((d) => {
+          const e = eatenAll[d.id] || {};
+          return html`<button key=${d.id} className="day" aria-pressed=${d.id === day} onClick=${() => setDay(d.id)}>
+            ${d.short}
+            <span className="dots" aria-hidden="true">${plan.meals.map((m) => html`<i key=${m.id} className=${e[m.id] ? 'on' : ''}></i>`)}</span>
+            ${d.id === tid ? html`<small>today</small>` : html`<small> </small>`}
+          </button>`;
+        })}
+      </div>
+
+      <div className="card bars">
+        <${Bar} label="Calories" value=${tot.k} target=${t.kcal} unit="kcal" />
+        <${Bar} label="Protein" value=${tot.p} target=${t.protein} unit="g" />
+        <${Bar} label="Fiber" value=${tot.fb} target=${MP.FIBER_TARGET} unit="g" />
+      </div>
+
+      <div className="card flush">
+        <ul className="meals">
+          ${plan.meals.map((m) => html`<${MealRow} key=${m.id} meal=${m} on=${!!eaten[m.id]} onToggle=${() => toggle(m.id)} />`)}
+        </ul>
+      </div>
+    <//>`;
+  }
+
+  /* ---------- Groceries ---------- */
+  function CheckItem({ id, name, sub, right, checked, onChange }) {
+    return html`<li><label className="item" htmlFor=${'g-' + id}>
+      <input type="checkbox" id=${'g-' + id} checked=${checked} onChange=${onChange} />
+      <span className="item-body"><span className="item-name">${name}</span>${sub ? html`<span className="qty">${sub}</span>` : null}</span>
+      ${right ? html`<span className="price">${right}</span>` : null}
+    </label></li>`;
+  }
+
+  function GroceriesView() {
+    const { state, plan, act } = useStore();
+    const got = state.week.groceries || {};
+    const all = plan.groceries.flatMap((s) => s.items);
+    const bought = all.filter((i) => got[i.id]).length;
+    const toggle = (id) => act('week', { groceries: { [id]: !got[id] } });
+
+    return html`<${React.Fragment}>
+      <div className="stack" style=${{ gap: '4px' }}>
+        <h1>Groceries</h1>
+        <p className="sub">Mon–Fri, scaled to your targets and swaps.</p>
+      </div>
+      <div className="card">
+        <${Bar} label="In cart" value=${bought} target=${all.length} unit="items" />
+      </div>
+      ${plan.groceries.map((sec) => {
+        const secLeft = sec.items.filter((i) => !got[i.id]).length;
+        return html`<section key=${sec.name}>
+          <div className="sec-head"><h2>${sec.name}</h2><span className="sub">${secLeft ? `${secLeft} left` : 'Done'}</span></div>
+          <div className="card flush"><ul className="list">
+            ${sec.items.map((i) => html`<${CheckItem} key=${i.id} id=${i.id} name=${i.name} sub=${i.qty + (i.note ? ' · ' + i.note : '')} checked=${!!got[i.id]} onChange=${() => toggle(i.id)} />`)}
+          </ul></div>
+        </section>`;
+      })}
+      <section>
+        <div className="sec-head"><h2>Containers</h2><span className="sub">One-time</span></div>
+        <div className="card flush"><ul className="list">
+          ${MP.CONTAINERS.map((c) => html`<${CheckItem} key=${c.id} id=${c.id} name=${c.name} sub=${c.note} checked=${!!got[c.id]} onChange=${() => toggle(c.id)} />`)}
+        </ul></div>
+      </section>
+      <details className="card plain">
+        <summary><h2>Already at home</h2></summary>
+        <ul className="bullets">${MP.AT_HOME.map((x) => html`<li key=${x}>${x}</li>`)}</ul>
+      </details>
+    <//>`;
+  }
+
+  /* ---------- Cook ---------- */
+  function CookView() {
+    const { state, plan, act, timers } = useStore();
+    useWakeLock();
+    const steps = plan.steps;
+    const idx = Math.min(Math.max(0, state.week.cookStep | 0), steps.length - 1);
+    const step = steps[idx];
+    const go = (i) => act('week', { cookStep: Math.min(Math.max(0, i), steps.length - 1) });
+    const running = new Set(timers.timers.map((t) => t.label));
+
+    return html`<${React.Fragment}>
+      <div className="progress" aria-hidden="true">${steps.map((s, i) => html`<i key=${i} className=${i <= idx ? 'on' : ''}></i>`)}</div>
+      <div className="stack" style=${{ gap: '12px' }}>
+        <div className="step-meta">
+          <span>Step ${idx + 1} of ${steps.length}</span>
+          <span className="clock">${clock(step.start)}–${clock(step.end)}</span>
+          ${step.equip.map((e) => html`<span key=${e} className="chip">${e}</span>`)}
+        </div>
+        <h1 className="step-title">${step.title}</h1>
+        <div className="step-text"><ul>${step.text.map((t) => html`<li key=${t}>${t}</li>`)}</ul></div>
+        ${step.need.length ? html`<div className="card need">
+          <h2>You'll need</h2>
+          <ul>${step.need.map((t) => html`<li key=${t}>${t}</li>`)}</ul>
+        </div>` : null}
+        ${step.timers.length ? html`<div className="row">
+          ${step.timers.map((t) => html`<button key=${t.label} className="btn" onClick=${() => timers.start(t.label, t.min)}>
+            ${running.has(t.label) ? 'Restart' : 'Start'} ${t.label.toLowerCase()} · ${t.min} min
+          </button>`)}
+        </div>` : null}
+      </div>
+      <div className="nav">
+        <button className="btn big" onClick=${() => go(idx - 1)} disabled=${idx === 0}>Back</button>
+        <button className="btn big primary" onClick=${() => go(idx + 1)} disabled=${idx === steps.length - 1}>${idx === steps.length - 1 ? 'All done' : 'Next step'}</button>
+      </div>
+      <section>
+        <div className="sec-head"><h2>All steps · 3 hours</h2></div>
+        <div className="card flush"><ol className="timeline">
+          ${steps.map((s, i) => html`<li key=${i}><button onClick=${() => go(i)} aria-current=${i === idx ? 'step' : undefined}>
+            <span className=${'clock' + (i < idx ? ' past' : '')}>${clock(s.start)}–${clock(s.end)}</span>
+            <span className=${i < idx ? 'past' : ''}>${s.title}<span className="sub"> · ${s.equip.join(', ')}</span></span>
+          </button></li>`)}
+        </ol></div>
+      </section>
+    <//>`;
+  }
+
+  /* ---------- Recipes ---------- */
+  function RecipesView() {
+    const { plan } = useStore();
+    return html`<${React.Fragment}>
+      <div className="stack" style=${{ gap: '4px' }}>
+        <h1>Recipes</h1>
+        <p className="sub">Full 5-day batches. Amounts follow your targets and swaps.</p>
+      </div>
+      ${plan.recipes.map((r, i) => html`<details key=${r.id} className="card flush plain recipe" open=${i === 0}>
+        <summary><span><h3>${r.title}</h3><span className="sub">${r.yields}</span></span></summary>
+        <div className="body">
+          <div><h2 style=${{ marginBottom: '8px' }}>Ingredients</h2><ul>${r.ingredients.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
+          <div><h2 style=${{ marginBottom: '8px' }}>Method</h2><ol>${r.steps.map((x) => html`<li key=${x}>${x}</li>`)}</ol></div>
+          ${r.note ? html`<p className="note">${r.note}</p>` : null}
+        </div>
+      </details>`)}
+    <//>`;
+  }
+
+  /* ---------- More: storage, targets, swaps, reset ---------- */
+  function StorageCard() {
+    const { plan } = useStore();
+    const wed = MP.todayId(new Date()) === 'wed';
+    return html`<section className="stack">
+      <h2>Storage & reheating</h2>
+      ${wed ? html`<div className="banner warn"><div><b>It's Wednesday.</b>Tonight, move Thu–Fri bowls from the freezer to the fridge.</div></div>` : null}
+      <div className="card">
+        <div className="scroll-x"><table className="tbl">
+          <thead><tr><th>Item</th><th>Where</th><th>Reheat</th></tr></thead>
+          <tbody>${plan.storage.rows.map((r) => html`<tr key=${r.item}><td>${r.item}</td><td>${r.where}</td><td>${r.reheat}</td></tr>`)}</tbody>
+        </table></div>
+        <ul className="bullets">${plan.storage.tips.map((x) => html`<li key=${x}>${x}</li>`)}</ul>
+      </div>
+    </section>`;
+  }
+
+  const MEAL_SHORT = { breakfast: 'Breakfast', snack1: 'Yogurt jar', lunch: 'Lunch', snack2: 'Snack', shake: 'Shake', dinner: 'Dinner' };
+
+  function TargetsCard() {
+    const { state, act } = useStore();
+    const t = state.prefs.targets;
+    const [draft, setDraft] = useState({ kcal: String(t.kcal), protein: String(t.protein) });
+    useEffect(() => { setDraft({ kcal: String(t.kcal), protein: String(t.protein) }); }, [t.kcal, t.protein]);
+    const R = MP.TARGET_RANGE;
+    const k = Number(draft.kcal), p = Number(draft.protein);
+    const kOk = Number.isFinite(k) && k >= R.kcal[0] && k <= R.kcal[1];
+    const pOk = Number.isFinite(p) && p >= R.protein[0] && p <= R.protein[1];
+    const dirty = k !== t.kcal || p !== t.protein;
+    const swapsKey = JSON.stringify(state.prefs.swaps) + state.prefs.milkInShake;
+    const baseline = useMemo(() => MP.derive({ ...state.prefs, targets: MP.DEFAULT_TARGETS }), [swapsKey]);
+    const preview = useMemo(() => (kOk && pOk ? MP.derive({ ...state.prefs, targets: { kcal: k, protein: p } }) : null), [swapsKey, k, p, kOk, pOk]);
+    const changes = preview ? MP.portionChanges(baseline, preview) : [];
+    const isDefault = t.kcal === MP.DEFAULT_TARGETS.kcal && t.protein === MP.DEFAULT_TARGETS.protein;
+
+    return html`<section className="stack">
+      <h2>Daily targets</h2>
+      <div className="card stack" style=${{ gap: '14px' }}>
+        <div className="fields">
+          <label className="field" htmlFor="t-kcal">Calories (kcal)
+            <input id="t-kcal" type="number" inputMode="numeric" min=${R.kcal[0]} max=${R.kcal[1]} step="50" value=${draft.kcal} aria-invalid=${!kOk} onChange=${(e) => setDraft({ ...draft, kcal: e.target.value })} />
+          </label>
+          <label className="field" htmlFor="t-protein">Protein minimum (g)
+            <input id="t-protein" type="number" inputMode="numeric" min=${R.protein[0]} max=${R.protein[1]} step="5" value=${draft.protein} aria-invalid=${!pOk} onChange=${(e) => setDraft({ ...draft, protein: e.target.value })} />
+          </label>
+        </div>
+        ${!kOk || !pOk ? html`<p className="sub" style=${{ color: 'var(--warn)' }}>Use ${fmt(R.kcal[0])}–${fmt(R.kcal[1])} kcal and ${R.protein[0]}–${R.protein[1]} g protein.</p>` : null}
+        ${preview ? html`<div className="stack" style=${{ gap: '8px' }}>
+          <p className="sub">Plan reaches <b style=${{ color: 'var(--fg)' }}>${fmt(preview.totals.k)} kcal · ${fmt(preview.totals.p)} g protein · ${fmt(preview.totals.fb)} g fiber</b>. Protein is planned ~17 g over your minimum as a buffer for portion drift.</p>
+          ${preview.factors.clamped ? html`<p className="sub" style=${{ color: 'var(--warn)' }}>That's far from the base plan, so portions hit their limits. Totals above are what's reachable.</p>` : null}
+          ${changes.length ? html`<ul className="diff">${changes.map((c) => html`<li key=${c.meal + c.food}>
+            <span>${MEAL_SHORT[c.meal]} · ${c.name}</span>
+            <span><span className="sub">${fmt(c.from)} → </span><span className=${'to' + (c.to > c.from ? ' up' : '')}>${fmt(c.to)} g</span></span>
+          </li>`)}</ul>` : html`<p className="sub">Portions match the brief's base plan.</p>`}
+        </div>` : null}
+        <div className="row">
+          <button className="btn primary" disabled=${!dirty || !kOk || !pOk} onClick=${() => act('prefs', { targets: { kcal: k, protein: p } })}>Apply targets</button>
+          <button className="btn" disabled=${isDefault && !dirty} onClick=${() => act('prefs', { targets: { ...MP.DEFAULT_TARGETS } })}>Back to 2,500 / 150</button>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function SwapsCard() {
+    const { state, act } = useStore();
+    const s = state.prefs.swaps;
+    return html`<section className="stack">
+      <h2>Swaps</h2>
+      <div className="card stack" style=${{ gap: '16px' }}>
+        ${MP.SWAP_OPTIONS.map((g) => html`<div key=${g.key} className="stack" style=${{ gap: '8px' }}>
+          <span className="bar-label">${g.label}</span>
+          <div className="seg" role="radiogroup" aria-label=${g.label}>
+            ${g.options.map(([v, label]) => html`<button key=${v} role="radio" aria-checked=${s[g.key] === v} onClick=${() => s[g.key] !== v && act('prefs', { swaps: { [g.key]: v } })}>${label}</button>`)}
+          </div>
+        </div>`)}
+        <label className="switch" htmlFor="milk">
+          <span className="stack" style=${{ gap: '2px' }}><span className="bar-label">Add 1 cup 2% milk to the shake</span><span className="sub">+120 kcal, +8 g protein. Use it if your weight hasn't moved in 2 weeks.</span></span>
+          <input id="milk" type="checkbox" checked=${state.prefs.milkInShake} onChange=${() => act('prefs', { milkInShake: !state.prefs.milkInShake })} />
+        </label>
+        <p className="sub">Swaps keep the same 3-hour cook. Rice portions rebalance so the day still hits your targets.</p>
+      </div>
+    </section>`;
+  }
+
+  function ResetCard() {
+    const { act } = useStore();
+    const [armed, setArmed] = useState(false);
+    const [doneAt, setDoneAt] = useState(0);
+    useEffect(() => { if (!armed) return undefined; const id = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(id); }, [armed]);
+    const click = () => {
+      if (!armed) { setArmed(true); return; }
+      act('week', { v: 1, eaten: {}, groceries: {}, cookStep: 0, resetAt: new Date().toISOString() }, { replace: true });
+      setArmed(false); setDoneAt(Date.now());
+    };
+    return html`<section className="stack">
+      <h2>New week</h2>
+      <div className="card stack" style=${{ gap: '12px' }}>
+        <p className="sub">Clears meals eaten, grocery ticks and cook progress on all your devices. Targets and swaps stay.</p>
+        <div className="row">
+          <button className=${'btn danger' + (armed ? ' armed' : '')} onClick=${click}>${armed ? 'Tap again to reset' : 'Reset week'}</button>
+          ${doneAt ? html`<span className="sub" role="status">Week cleared.</span>` : null}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function MoreView() {
+    return html`<${React.Fragment}>
+      <h1>More</h1>
+      <${StorageCard} />
+      <${TargetsCard} />
+      <${SwapsCard} />
+      <${ResetCard} />
+    <//>`;
+  }
+
+  /* ---------- App ---------- */
+  function loadDoc(doc) {
+    const v = MPSync.lsRead(doc);
+    return MP.deepMerge(DEFAULTS[doc], MP.isObj(v) ? v : {});
+  }
+
+  function App() {
+    const [state, setState] = useState(() => ({ prefs: loadDoc('prefs'), week: loadDoc('week') }));
+    const stateRef = useRef(state);
+    const [sync, setSync] = useState({ mode: 'connecting', busy: false });
+    const syncRef = useRef(null);
+    const route = useHashRoute();
+    const timers = useTimers();
+
+    useEffect(() => {
+      const s = MPSync.create({
+        getDoc: (doc) => stateRef.current[doc],
+        onRemote: (doc, data, overlay) => {
+          const merged = MP.deepMerge(MP.deepMerge(DEFAULTS[doc], MP.isObj(data) ? data : {}), overlay);
+          const next = { ...stateRef.current, [doc]: merged };
+          stateRef.current = next; setState(next);
+        },
+        onStatus: (mode, busy) => setSync({ mode, busy }),
+      });
+      syncRef.current = s;
+      s.start();
+      return () => s.stop();
+    }, []);
+
+    // Mirror to this device so the next open paints instantly (and works offline).
+    useEffect(() => { MPSync.lsWrite('prefs', state.prefs); MPSync.lsWrite('week', state.week); }, [state]);
+
+    const act = useCallback((doc, patch, opts) => {
+      const replace = !!(opts && opts.replace);
+      const prev = stateRef.current;
+      const nextDoc = replace ? MP.deepMerge(DEFAULTS[doc], patch) : MP.deepMerge(prev[doc], patch);
+      const next = { ...prev, [doc]: nextDoc };
+      stateRef.current = next; setState(next);
+      if (syncRef.current) syncRef.current.queue(doc, replace ? nextDoc : patch, replace);
+    }, []);
+
+    const plan = useMemo(() => MP.derive(state.prefs), [state.prefs]);
+    const ctx = { state, plan, act, timers };
+    const View = { today: TodayView, groceries: GroceriesView, cook: CookView, recipes: RecipesView, more: MoreView }[route];
+
+    return html`<${Store.Provider} value=${ctx}>
+      <header className="top"><div className="wrap">
+        <span className="brand">Meal prep <span>· Mon–Fri</span></span>
+        <${SyncChip} mode=${sync.mode} busy=${sync.busy} />
+      </div></header>
+      <main className="wrap">
+        <${TimerStrip} />
+        <${View} />
+      </main>
+      <div className="tabs"><nav aria-label="Sections">
+        ${TABS.map(([id, label]) => html`<a key=${id} href=${'#' + id} aria-current=${route === id ? 'page' : undefined}>
+          <${Icon} d=${I[id]} />${label}
+          ${id === 'cook' && timers.timers.length && route !== 'cook' ? html`<span className="badge" aria-label="Timers running"></span>` : null}
+        </a>`)}
+      </nav></div>
+    <//>`;
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+})();
+</script>
